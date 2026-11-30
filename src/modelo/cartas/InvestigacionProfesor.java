@@ -1,6 +1,7 @@
 package modelo.cartas;
 
-import modelo.juego.Interaccion;
+import java.util.List;
+
 import modelo.juego.Jugador;
 
 public class InvestigacionProfesor extends Soporte {
@@ -17,11 +18,11 @@ public class InvestigacionProfesor extends Soporte {
     }
 
     @Override
-    public void activar(Jugador jugador, Interaccion interaccion) {
+    public String activar(Jugador jugador, List<Integer> respuestas) {
         int descartadas = jugador.getMano().size();
         jugador.descartarMano();
         int robadas = jugador.robarCartas(CARTAS_A_ROBAR);
-        interaccion.mostrarMensaje(jugador.getNombre() + " descarta " + descartadas
-                + " carta(s) de su mano y roba " + robadas + ".");
+        return jugador.getNombre() + " descarta " + descartadas
+                + " carta(s) de su mano y roba " + robadas + ".";
     }
 }

@@ -1,6 +1,6 @@
 package modelo.cartas;
 
-import modelo.juego.Interaccion;
+import java.util.List;
 import modelo.juego.Jugador;
 
 /**
@@ -11,6 +11,8 @@ public interface Activable {
     /** Indica si ahora mismo el efecto tendria algun objetivo valido. */
     boolean puedeActivarse(Jugador jugador);
 
+    List<Pregunta> getPreguntas(Jugador jugador);
+
     /** Aplica el efecto de la carta. Se llama despues de sacarla de la mano. */
-    void activar(Jugador jugador, Interaccion interaccion);
+    String activar(Jugador jugador, List<Integer> respuestas);
 }

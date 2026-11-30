@@ -1,6 +1,7 @@
 package modelo.cartas;
 
-import modelo.juego.Interaccion;
+import java.util.List;
+
 import modelo.juego.Jugador;
 
 public class TurboVelocidad extends Objeto {
@@ -17,10 +18,10 @@ public class TurboVelocidad extends Objeto {
     }
 
     @Override
-    public void activar(Jugador jugador, Interaccion interaccion) {
+    public String activar(Jugador jugador, List<Integer> respuestas) {
         jugador.reducirCostoRetirada(REDUCCION);
         Pokemon activo = jugador.getCampo().getActivo();
-        interaccion.mostrarMensaje("Este turno retirar a " + activo.getNombre() + " cuesta "
-                + jugador.getCostoRetiradaActual() + " energia(s).");
+        return "Este turno retirar a " + activo.getNombre() + " cuesta "
+                + jugador.getCostoRetiradaActual() + " energia(s).";
     }
 }
