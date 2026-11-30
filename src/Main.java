@@ -1,6 +1,6 @@
 import javax.swing.SwingUtilities;
 
-import gui.VentanaPrincipal;
+import vista.swing.VentanaPrincipal;
 
 public class Main {
 
