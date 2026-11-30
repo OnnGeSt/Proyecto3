@@ -1,6 +1,7 @@
 package modelo.cartas;
 
-import modelo.juego.Interaccion;
+import java.util.List;
+
 import modelo.juego.Jugador;
 
 public class Pocion extends Objeto {
@@ -18,12 +19,12 @@ public class Pocion extends Objeto {
     }
 
     @Override
-    public void activar(Jugador jugador, Interaccion interaccion) {
+    public String activar(Jugador jugador, List<Integer> respuestas) {
         Pokemon activo = jugador.getCampo().getActivo();
         int antes = activo.getPsActuales();
         activo.curar(CURACION);
         int curados = activo.getPsActuales() - antes;
-        interaccion.mostrarMensaje(activo.getNombre() + " recupera " + curados + " PS ("
-                + activo.getPsActuales() + "/" + activo.getPsMaximos() + ").");
+        return activo.getNombre() + " recupera " + curados + " PS ("
+                + activo.getPsActuales() + "/" + activo.getPsMaximos() + ").";
     }
 }

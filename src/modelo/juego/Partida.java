@@ -11,70 +11,151 @@ import modelo.cartas.Pokemon;
 import modelo.cartas.PokemonEvolucion;
 import modelo.cartas.Tipo;
 
-/**
- * Controla un duelo completo entre dos jugadores: preparacion, turnos,
- * combate y condiciones de victoria.
- */
 public class Partida {
 
     public static final int PUNTOS_PARA_GANAR = 3;
     public static final int CARTAS_INICIALES = 5;
 
-    private static final String[] OPCIONES_TURNO = {
-        "Adjuntar energia de zona",
-        "Jugar carta de entrenador",
-        "Colocar Pokemon en banco",
-        "Evolucionar Pokemon",
-        "Retirar Pokemon activo",
-        "Atacar",
-        "Pasar turno"
-    };
-
     private final Jugador jugador1;
     private final Jugador jugador2;
-    private final Interaccion interaccion;
     private final Random random = new Random();
-    private final List<String> menuTurno = new ArrayList<>();
 
+    private Jugador actual;
+    private Jugador rival;
     private int numeroTurno = 0;
     private Jugador ganador;
     private String motivoVictoria;
 
-    public Partida(Jugador jugador1, Jugador jugador2, Interaccion interaccion) {
+    public Partida(Jugador jugador1, Jugador jugador2) {
         this.jugador1 = jugador1;
         this.jugador2 = jugador2;
-        this.interaccion = interaccion;
-        for (String opcion : OPCIONES_TURNO) {
-            menuTurno.add(opcion);
-        }
+    }
+
+    // ======================================================
+    //  Consultas
+    // ======================================================
+
+    public Jugador getJugador1() {
+        return jugador1;
+    }
+
+    public Jugador getJugador2() {
+        return jugador2;
+    }
+
+    /** Jugador al que le toca jugar (o el primero en preparar su campo). */
+    public Jugador getActual() {
+        return actual;
+    }
+
+    public Jugador getRival() {
+        return rival;
+    }
+
+    public int getNumeroTurno() {
+        return numeroTurno;
+    }
+
+    public boolean hayGanador() {
+        return ganador != null;
     }
 
     public Jugador getGanador() {
         return ganador;
     }
 
+    public String getMotivoVictoria() {
+        return motivoVictoria;
+    }
+
     // ======================================================
-    //  Flujo general
+    //  Preparacion
     // ======================================================
 
-    public void jugar() {
-        repartirManoInicial(jugador1);
-        repartirManoInicial(jugador2);
+    /** Baraja y reparte la mano inicial de ambos. Devuelve los avisos de mulligan. */
+    public List<String> repartirManosIniciales() {
+        List<String> avisos = new ArrayList<>();
+        repartirManoInicial(jugador1, avisos);
+        repartirManoInicial(jugador2, avisos);
+        return avisos;
+    }
 
-        Jugador actual = random.nextBoolean() ? jugador1 : jugador2;
-        Jugador rival = (actual == jugador1) ? jugador2 : jugador1;
-        interaccion.mostrarMensaje("Se lanza una moneda... !" + actual.getNombre() + " empieza el duelo!");
+    /** Baraja, reparte 5 cartas y repite (mulligan) mientras no haya ningun Pokemon basico en la mano. */
+    private void repartirManoInicial(Jugador jugador, List<String> avisos) {
+        jugador.getMazo().barajar();
+        jugador.robarCartas(CARTAS_INICIALES);
 
-        prepararCampo(actual, rival);
-        prepararCampo(rival, actual);
-
-        while (ganador == null) {
-            jugarTurno(actual, rival);
-            Jugador temporal = actual;
-            actual = rival;
-            rival = temporal;
+        while (jugador.getBasicosMano().isEmpty()) {
+            avisos.add(jugador.getNombre() + " no tiene Pokemon basicos en su mano inicial: mulligan.");
+            jugador.devolverManoAlMazo();
+            jugador.getMazo().barajar();
+            jugador.robarCartas(CARTAS_INICIALES);
         }
-        interaccion.mostrarGanador(ganador, motivoVictoria);
+    }
+
+    /** Sortea quien empieza y lo deja como jugador actual. */
+    public Jugador sortearPrimerJugador() {
+        if (random.nextBoolean()) {
+            actual = jugador1;
+            rival = jugador2;
+        } else {
+            actual = jugador2;
+            rival = jugador1;
+        }
+        return actual;
+    }
+
+    /** Preparacion: el jugador pone un basico de su mano como Pokemon activo. */
+    public void colocarActivoInicial(Jugador jugador, Pokemon pokemon) {
+        exigir(errorBasicoEnMano(jugador, pokemon));
+        jugador.quitarDeMano(pokemon);
+        jugador.getCampo().colocarActivo(pokemon);
+    }
+
+    /** Preparacion: el jugador pone un basico de su mano en el banco. */
+    public void colocarBancoInicial(Jugador jugador, Pokemon pokemon) {
+        exigir(errorBasicoEnMano(jugador, pokemon));
+        if (jugador.getCampo().bancoLleno()) {
+            throw new ReglaInvalidaException("El banco esta lleno.");
+        }
+        jugador.quitarDeMano(pokemon);
+        jugador.getCampo().agregarABanco(pokemon);
+    }
+
+    private String errorBasicoEnMano(Jugador jugador, Pokemon pokemon) {
+        if (!jugador.getBasicosMano().contains(pokemon)) {
+            return "Ese Pokemon basico no esta en la mano.";
+        }
+        return null;
+    }
+
+    // ======================================================
+    //  Turnos
+    // ======================================================
+
+    /**
+     * Empieza el turno del jugador actual: roba una carta y genera la energia de la zona.
+     * Devuelve la carta robada, o null si no tenia cartas (en ese caso pierde la partida).
+     */
+    public Carta iniciarTurno() {
+        numeroTurno++;
+        actual.iniciarTurno();
+
+        Carta robada = actual.robarCarta();
+        if (robada == null) {
+            terminarPartida(rival, actual.getNombre() + " no tiene cartas en el mazo para robar.");
+            return null;
+        }
+        actual.generarEnergiaZona(random);
+        return robada;
+    }
+
+    /** Cierra el turno y le pasa el control al otro jugador. */
+    public void terminarTurno() {
+        actual.terminarTurno();
+        Jugador temporal = actual;
+        actual = rival;
+        rival = temporal;
     }
 
     private void terminarPartida(Jugador vencedor, String motivo) {
@@ -83,415 +164,283 @@ public class Partida {
     }
 
     // ======================================================
-    //  Preparacion
+    //  Acciones: energia
     // ======================================================
 
-    /** Baraja, reparte 5 cartas y repite (mulligan) mientras no haya ningun Pokemon en la mano. */
-    private void repartirManoInicial(Jugador jugador) {
-        jugador.getMazo().barajar();
-        jugador.robarCartas(CARTAS_INICIALES);
-
-        while (jugador.getBasicosMano().isEmpty()) {
-            interaccion.mostrarMensaje(jugador.getNombre()
-                    + " no tiene Pokemon basicos en su mano inicial: mulligan.");
-            jugador.devolverManoAlMazo();
-            jugador.getMazo().barajar();
-            jugador.robarCartas(CARTAS_INICIALES);
+    public String errorAdjuntarEnergia() {
+        if (actual.getEnergiaZona() == null) {
+            return "Ya usaste la energia de la zona en este turno.";
         }
+        return null;
     }
 
-    /** El jugador elige su Pokemon activo y, si quiere, hasta 2 en el banco. */
-    private void prepararCampo(Jugador jugador, Jugador rival) {
-        interaccion.esperarContinuar("Preparacion del campo de " + jugador.getNombre() + ".");
-        interaccion.mostrarMensaje("Tu mano: " + nombresDeCartas(jugador.getMano()));
-        interaccion.mostrarTablero(0, jugador, rival);
-
-        List<Pokemon> disponibles = jugador.getBasicosMano();
-        int eleccion = interaccion.elegirOpcion(jugador.getNombre() + ", elige tu Pokemon activo:",
-                resumenes(disponibles));
-        Pokemon activo = disponibles.get(eleccion);
-        jugador.quitarDeMano(activo);
-        jugador.getCampo().colocarActivo(activo);
-        interaccion.mostrarTablero(0, jugador, rival);
-
-        while (!jugador.getCampo().bancoLleno()) {
-            List<Pokemon> restantes = jugador.getBasicosMano();
-            if (restantes.isEmpty()) {
-                break;
-            }
-            List<String> opciones = resumenes(restantes);
-            opciones.add("No colocar mas Pokemon");
-            int opcion = interaccion.elegirOpcion("¿Quieres poner un Pokemon en el banco?", opciones);
-            if (opcion == restantes.size()) {
-                break;
-            }
-            Pokemon elegido = restantes.get(opcion);
-            jugador.quitarDeMano(elegido);
-            jugador.getCampo().agregarABanco(elegido);
-            interaccion.mostrarTablero(0, jugador, rival);
-        }
-    }
-
-    // ======================================================
-    //  Turnos
-    // ======================================================
-
-    private void jugarTurno(Jugador actual, Jugador rival) {
-        numeroTurno++;
-        actual.iniciarTurno();
-        interaccion.esperarContinuar("Comienza el turno de " + actual.getNombre() + ".");
-
-        Carta robada = actual.robarCarta();
-        if (robada == null) {
-            terminarPartida(rival, actual.getNombre() + " no tiene cartas en el mazo para robar.");
-            return;
-        }
-        actual.generarEnergiaZona(random);
-        interaccion.mostrarMensaje("Robaste: " + robada.getNombre());
-
-        boolean turnoTerminado = false;
-        while (!turnoTerminado && ganador == null) {
-            interaccion.mostrarTablero(numeroTurno, actual, rival);
-            int opcion = interaccion.elegirOpcion("¿Que deseas hacer?", menuTurno);
-            switch (opcion) {
-                case 0:
-                    adjuntarEnergia(actual);
-                    break;
-                case 1:
-                    jugarEntrenador(actual);
-                    break;
-                case 2:
-                    colocarEnBanco(actual);
-                    break;                    
-                case 3:
-                    evolucionar(actual);
-                    break; 
-                case 4:
-                    retirarActivo(actual);
-                    break;
-                case 5:
-                    turnoTerminado = atacar(actual, rival);
-                    break;
-                case 6:
-                    turnoTerminado = true;
-                    break;
-                default:
-                    interaccion.mostrarMensaje("Opcion no valida.");
-            }
-        }
-        actual.terminarTurno();
-    }
-
-    private void adjuntarEnergia(Jugador jugador) {
-        if (jugador.getEnergiaZona() == null) {
-            interaccion.mostrarMensaje("Ya usaste la energia de la zona en este turno.");
-            return;
-        }
-
-        List<Pokemon> enJuego = jugador.getCampo().getTodos();
-        List<String> opciones = new ArrayList<>();
-        for (Pokemon p : enJuego) {
-            String lugar = (p == jugador.getCampo().getActivo()) ? "[Activo] " : "[Banco] ";
-            opciones.add(lugar + p.getResumen());
-        }
-        opciones.add("Cancelar");
-
-        String titulo = "¿A que Pokemon le adjuntas la energia " + jugador.getEnergiaZona().getSimbolo() + "?";
-        int eleccion = interaccion.elegirOpcion(titulo, opciones);
-        if (eleccion == enJuego.size()) {
-            return;
-        }
-
-        Pokemon destino = enJuego.get(eleccion);
-        Tipo energia = jugador.usarEnergiaZona();
+    public String adjuntarEnergia(Pokemon destino) {
+        exigir(errorAdjuntarEnergia());
+        exigirEnJuego(destino);
+        Tipo energia = actual.usarEnergiaZona();
         destino.adjuntarEnergia(energia);
-        interaccion.mostrarMensaje("Adjuntas " + energia.getSimbolo() + " a " + destino.getNombre() + ".");
+        return "Adjuntas " + energia.getSimbolo() + " a " + destino.getNombre() + ".";
     }
 
-    private void jugarEntrenador(Jugador jugador) {
-        List<Entrenador> entrenadores = jugador.getEntrenadoresEnMano();
-        if (entrenadores.isEmpty()) {
-            interaccion.mostrarMensaje("No tienes cartas de entrenador en la mano.");
-            return;
-        }
+    // ======================================================
+    //  Acciones: entrenadores
+    // ======================================================
 
-        List<String> opciones = new ArrayList<>();
-        for (Entrenador e : entrenadores) {
-            String clase = e.esSoporte() ? "Soporte" : "Objeto";
-            opciones.add(e.getNombre() + " [" + clase + "] - " + e.getDescripcion());
+    public String errorEntrenador(Entrenador carta) {
+        if (!actual.getMano().contains(carta)) {
+            return "Esa carta no esta en tu mano.";
         }
-        opciones.add("Cancelar");
+        if (carta.esSoporte() && actual.haJugadoSoporte()) {
+            return "Solo puedes jugar un soporte por turno.";
+        }
+        if (!carta.puedeActivarse(actual)) {
+            return "No puedes jugar " + carta.getNombre() + " ahora: no tendria ningun efecto.";
+        }
+        return null;
+    }
 
-        int eleccion = interaccion.elegirOpcion("¿Que carta de entrenador juegas?", opciones);
-        if (eleccion == entrenadores.size()) {
-            return;
-        }
-        Entrenador carta = entrenadores.get(eleccion);
-
-        if (carta.esSoporte() && jugador.haJugadoSoporte()) {
-            interaccion.mostrarMensaje("Solo puedes jugar un soporte por turno.");
-            return;
-        }
-        if (!carta.puedeActivarse(jugador)) {
-            interaccion.mostrarMensaje("No puedes jugar " + carta.getNombre() + " ahora: no tendria ningun efecto.");
-            return;
-        }
-
-        jugador.quitarDeMano(carta);
-        jugador.descartar(carta);
+    /** respuestas: una por cada pregunta de carta.getPreguntas(jugador), en el mismo orden. */
+    public List<String> jugarEntrenador(Entrenador carta, List<Integer> respuestas) {
+        exigir(errorEntrenador(carta));
+        actual.quitarDeMano(carta);
+        actual.descartar(carta);
         if (carta.esSoporte()) {
-            jugador.registrarSoporte();
+            actual.registrarSoporte();
         }
-        interaccion.mostrarMensaje(jugador.getNombre() + " juega " + carta.getNombre() + ".");
-        carta.activar(jugador, interaccion);
+        List<String> mensajes = new ArrayList<>();
+        mensajes.add(actual.getNombre() + " juega " + carta.getNombre() + ".");
+        mensajes.add(carta.activar(actual, respuestas));
+        return mensajes;
     }
 
-    private void colocarEnBanco(Jugador jugador) {
-        if (jugador.getCampo().bancoLleno()) {
-            interaccion.mostrarMensaje("Tu banco esta lleno (maximo " + Campo.MAX_BANCO + " Pokemon).");
-            return;
-        }
-        List<Pokemon> enMano = jugador.getBasicosMano();
-        if (enMano.isEmpty()) {
-            interaccion.mostrarMensaje("No tienes Pokemones basicos en la mano.");
-            return;
-        }
+    // ======================================================
+    //  Acciones: banco
+    // ======================================================
 
-        List<String> opciones = resumenes(enMano);
-        opciones.add("Cancelar");
-        int eleccion = interaccion.elegirOpcion("¿Que Pokemon colocas en el banco?", opciones);
-        if (eleccion == enMano.size()) {
-            return;
+    public String errorColocarEnBanco() {
+        if (actual.getCampo().bancoLleno()) {
+            return "Tu banco esta lleno (maximo " + Campo.MAX_BANCO + " Pokemon).";
         }
-
-        Pokemon elegido = enMano.get(eleccion);
-        jugador.quitarDeMano(elegido);
-        jugador.getCampo().agregarABanco(elegido);
-        elegido.guardarColocacion(numeroTurno);
-        interaccion.mostrarMensaje(elegido.getNombre() + " pasa al banco.");
+        if (actual.getBasicosMano().isEmpty()) {
+            return "No tienes Pokemones basicos en la mano.";
+        }
+        return null;
     }
 
-    public String errorNoEvolucion(Jugador jugador, PokemonEvolucion evolucion, Pokemon objetivo){
-        if(jugador.getTurnosJugados() <= 1){
+    public String colocarEnBanco(Pokemon pokemon) {
+        exigir(errorColocarEnBanco());
+        exigir(errorBasicoEnMano(actual, pokemon));
+        actual.quitarDeMano(pokemon);
+        actual.getCampo().agregarABanco(pokemon);
+        pokemon.guardarColocacion(numeroTurno);
+        return pokemon.getNombre() + " pasa al banco.";
+    }
+
+    // ======================================================
+    //  Acciones: evolucion
+    // ======================================================
+
+    /** Motivo general por el que no se puede evolucionar ahora (antes de elegir carta). */
+    public String errorEvolucionGeneral() {
+        if (actual.getEvolucionesMano().isEmpty()) {
+            return "No tienes cartas de evolucion en mano";
+        }
+        if (actual.getTurnosJugados() <= 1) {
             return "No puedes evolucionar en tu primer turno";
         }
-        if(!evolucion.puedeEvolucionarDe(objetivo)){
+        return null;
+    }
+
+    /** Motivo por el que esa evolucion no se puede poner sobre ese objetivo (null si se puede). */
+    public String errorEvolucion(PokemonEvolucion evolucion, Pokemon objetivo) {
+        if (actual.getTurnosJugados() <= 1) {
+            return "No puedes evolucionar en tu primer turno";
+        }
+        if (!actual.getMano().contains(evolucion)) {
+            return evolucion.getNombre() + " no esta en tu mano";
+        }
+        if (!actual.getCampo().getTodos().contains(objetivo)) {
+            return objetivo.getNombre() + " no esta en juego";
+        }
+        if (!evolucion.puedeEvolucionarDe(objetivo)) {
             return evolucion.getNombre() + " solo se coloca sobre " + evolucion.evolucionaDe()
                     + " (" + evolucion.getEtapaAnterior() + ")";
         }
-        if(objetivo.getTurnoColocacion() == numeroTurno){
-            if(objetivo.esBasico()){
+        if (objetivo.getTurnoColocacion() == numeroTurno) {
+            if (objetivo.esBasico()) {
                 return objetivo.getNombre() + " entro en juego este turno";
             }
             return objetivo.getNombre() + " ya evoluciono este turno";
         }
-        return  null;
+        return null;
     }
 
-    private void evolucionar(Jugador jugador){
-        List<PokemonEvolucion> evoluciones = jugador.getEvolucionesMano();
-        if(evoluciones.isEmpty()){
-            interaccion.mostrarMensaje("No tienes cartas de evolucion en mano");
-            return;
-        }
-        if(jugador.getTurnosJugados() <= 1){
-            interaccion.mostrarMensaje("No puedes evolucionar en tu primer turno");
-            return;
-        }
-        List<String> opcionesCarta = new ArrayList<>();
-        for(PokemonEvolucion e : evoluciones){
-            opcionesCarta.add(e.getResumen() + " (" + e.getEtapa() + " evoluciona de " + e.evolucionaDe() + ")");
-        }
-        opcionesCarta.add("Cancelar");
-        int eleccionCarta = interaccion.elegirOpcion("¿Que carta de evolucion juegas?", opcionesCarta);
-        if(eleccionCarta == evoluciones.size()){
-            return;
-        }
-        PokemonEvolucion evolucion = evoluciones.get(eleccionCarta);
-        List<Pokemon> enJuego = jugador.getCampo().getTodos();
-        List<String> opcionesObjetivo = new ArrayList<>();
-        for(Pokemon p : enJuego){
-            String lugar = (p ==jugador.getCampo().getActivo() ? "[Activo]" : "[Banco]");
-            String motivo = errorNoEvolucion(jugador, evolucion, p);
-            opcionesObjetivo.add(lugar + p.getResumen() + (motivo == null ? "" : " [No disponible]"));   
-        }
-        opcionesObjetivo.add("Cancelar");
-        int eleccionObjetivo = interaccion.elegirOpcion("¿Sobre que pokemon colocas a "
-        + evolucion.getNombre() + "?", opcionesObjetivo);
-        if(eleccionObjetivo == enJuego.size()){
-            return;
-        }
-        Pokemon objetivo = enJuego.get(eleccionObjetivo);
-        String motivo = errorNoEvolucion(jugador, evolucion, objetivo);
-        if(motivo != null){
-            interaccion.mostrarMensaje(motivo);
-            return;
-        }
-        jugador.quitarDeMano(evolucion);
+    public String evolucionar(PokemonEvolucion evolucion, Pokemon objetivo) {
+        exigir(errorEvolucion(evolucion, objetivo));
+        actual.quitarDeMano(evolucion);
         evolucion.evolucionarSobre(objetivo);
-        jugador.getCampo().reemplazar(objetivo, evolucion);
+        actual.getCampo().reemplazar(objetivo, evolucion);
         evolucion.guardarColocacion(numeroTurno);
-        interaccion.mostrarMensaje(objetivo.getNombre() + " evoluciona a " + evolucion.getNombre() + "!"
-                    + " (" + evolucion.getPsActuales() + "/" + evolucion.getPsMaximos() + "Ps, "
-                    + evolucion.cantidadEnergias() + " energias adjuntas)");
+        return objetivo.getNombre() + " evoluciona a " + evolucion.getNombre() + "!"
+                + " (" + evolucion.getPsActuales() + "/" + evolucion.getPsMaximos() + "Ps, "
+                + evolucion.cantidadEnergias() + " energias adjuntas)";
     }
 
-    private void retirarActivo(Jugador jugador) {
-        Campo campo = jugador.getCampo();
-        Pokemon activo = campo.getActivo();
+    // ======================================================
+    //  Acciones: retirada
+    // ======================================================
 
-        if (jugador.haRetirado()) {
-            interaccion.mostrarMensaje("Ya retiraste un Pokemon en este turno.");
-            return;
+    public String errorRetirada() {
+        Campo campo = actual.getCampo();
+        Pokemon activo = campo.getActivo();
+        if (actual.haRetirado()) {
+            return "Ya retiraste un Pokemon en este turno.";
         }
         if (campo.getBanco().isEmpty()) {
-            interaccion.mostrarMensaje("No tienes Pokemon en el banco para reemplazar al activo.");
-            return;
+            return "No tienes Pokemon en el banco para reemplazar al activo.";
         }
-        int costo = jugador.getCostoRetiradaActual();
+        int costo = actual.getCostoRetiradaActual();
         if (activo.cantidadEnergias() < costo) {
-            interaccion.mostrarMensaje(activo.getNombre() + " necesita " + costo
-                    + " energia(s) para retirarse y solo tiene " + activo.cantidadEnergias() + ".");
-            return;
+            return activo.getNombre() + " necesita " + costo + " energia(s) para retirarse y solo tiene "
+                    + activo.cantidadEnergias() + ".";
         }
+        return null;
+    }
 
-        List<Pokemon> banco = campo.getBanco();
-        List<String> opciones = resumenes(banco);
-        opciones.add("Cancelar");
-        String titulo = "Retirar a " + activo.getNombre() + " cuesta " + costo + " energia(s). ¿Quien pasa al frente?";
-        int eleccion = interaccion.elegirOpcion(titulo, opciones);
-        if (eleccion == banco.size()) {
-            return;
+    /** energiasADescartar: las energias con las que se paga el costo (tantas como el costo actual). */
+    public String retirar(Pokemon reemplazo, List<Tipo> energiasADescartar) {
+        exigir(errorRetirada());
+        Campo campo = actual.getCampo();
+        Pokemon activo = campo.getActivo();
+        if (!campo.getBanco().contains(reemplazo)) {
+            throw new ReglaInvalidaException(reemplazo.getNombre() + " no esta en el banco.");
         }
-        Pokemon reemplazo = banco.get(eleccion);
-
-        pagarEnergias(activo, costo);
+        if (energiasADescartar.size() != actual.getCostoRetiradaActual()) {
+            throw new ReglaInvalidaException("Debes pagar exactamente " + actual.getCostoRetiradaActual()
+                    + " energia(s) para retirar.");
+        }
+        // Se comprueba todo antes de tocar nada, para no dejar el Pokemon a medias
+        List<Tipo> disponibles = new ArrayList<>(activo.getEnergias());
+        for (Tipo energia : energiasADescartar) {
+            if (!disponibles.remove(energia)) {
+                throw new ReglaInvalidaException(activo.getNombre() + " no tiene esa energia para descartar.");
+            }
+        }
+        for (Tipo energia : energiasADescartar) {
+            activo.descartarEnergia(energia);
+        }
         campo.intercambiar(reemplazo);
-        jugador.registrarRetirada();
-        interaccion.mostrarMensaje(activo.getNombre() + " se retira al banco y " + reemplazo.getNombre()
-                + " es el nuevo activo.");
-    }
-
-    /** El jugador elige que energias descartar para pagar un costo. */
-    private void pagarEnergias(Pokemon pokemon, int cantidad) {
-        for (int i = 0; i < cantidad; i++) {
-            List<Tipo> distintas = new ArrayList<>();
-            for (Tipo e : pokemon.getEnergias()) {
-                if (!distintas.contains(e)) {
-                    distintas.add(e);
-                }
-            }
-            Tipo aDescartar = distintas.get(0);
-            if (distintas.size() > 1) {
-                List<String> opciones = new ArrayList<>();
-                for (Tipo t : distintas) {
-                    opciones.add(t.getSimbolo() + " " + t.getNombre());
-                }
-                int eleccion = interaccion.elegirOpcion(
-                        "¿Que energia descartas? (" + (i + 1) + " de " + cantidad + ")", opciones);
-                aDescartar = distintas.get(eleccion);
-            }
-            pokemon.descartarEnergia(aDescartar);
-        }
+        actual.registrarRetirada();
+        return activo.getNombre() + " se retira al banco y " + reemplazo.getNombre()
+                + " es el nuevo activo.";
     }
 
     // ======================================================
-    //  Combate
+    //  Acciones: combate
     // ======================================================
 
-    /** Devuelve true si el ataque se hizo (y por lo tanto el turno termina). */
-    private boolean atacar(Jugador atacante, Jugador defensor) {
+    /** Motivo por el que no se puede atacar ahora, sin importar el ataque. */
+    public String errorAtacar() {
         if (numeroTurno == 1) {
-            interaccion.mostrarMensaje("El primer jugador no puede atacar en su primer turno.");
-            return false;
+            return "El primer jugador no puede atacar en su primer turno.";
         }
+        return null;
+    }
 
-        Pokemon pokemonAtacante = atacante.getCampo().getActivo();
-        List<Ataque> ataques = pokemonAtacante.getAtaques();
-        List<String> opciones = new ArrayList<>();
-        for (Ataque a : ataques) {
-            String estado = pokemonAtacante.puedeUsar(a) ? "" : "  [energia insuficiente]";
-            opciones.add(a + estado);
+    /** Motivo por el que el activo no puede usar ese ataque (null si puede). */
+    public String errorUsarAtaque(Ataque ataque) {
+        Pokemon activo = actual.getCampo().getActivo();
+        if (!activo.getAtaques().contains(ataque)) {
+            return activo.getNombre() + " no tiene ese ataque.";
         }
-        opciones.add("Cancelar");
+        if (!activo.puedeUsar(ataque)) {
+            return "No tienes las energias necesarias para " + ataque.getNombre() + ".";
+        }
+        return null;
+    }
 
-        int eleccion = interaccion.elegirOpcion("¿Con que ataque?", opciones);
-        if (eleccion == ataques.size()) {
-            return false;
-        }
-        Ataque ataque = ataques.get(eleccion);
-        if (!pokemonAtacante.puedeUsar(ataque)) {
-            interaccion.mostrarMensaje("No tienes las energias necesarias para " + ataque.getNombre() + ".");
-            return false;
-        }
+    /**
+     * El activo del jugador actual ataca al activo del rival. Si lo derrota puede terminar
+     * la partida; si no, el rival queda sin activo y hay que llamar a promoverActivo().
+     */
+    public List<String> atacar(Ataque ataque) {
+        exigir(errorAtacar());
+        exigir(errorUsarAtaque(ataque));
 
-        Pokemon objetivo = defensor.getCampo().getActivo();
-        int dano = pokemonAtacante.calcularDano(ataque, objetivo);
-        interaccion.mostrarMensaje(pokemonAtacante.getNombre() + " usa " + ataque.getNombre() + " contra "
+        List<String> mensajes = new ArrayList<>();
+        Pokemon atacante = actual.getCampo().getActivo();
+        Pokemon objetivo = rival.getCampo().getActivo();
+        int dano = atacante.calcularDano(ataque, objetivo);
+
+        mensajes.add(atacante.getNombre() + " usa " + ataque.getNombre() + " contra "
                 + objetivo.getNombre() + ".");
-        if (objetivo.esDebilA(pokemonAtacante.getTipo())) {
-            interaccion.mostrarMensaje("!Es debil a " + pokemonAtacante.getTipo() + "! +"
-                    + Pokemon.BONO_DEBILIDAD + " de dano.");
+        if (objetivo.esDebilA(atacante.getTipo())) {
+            mensajes.add("!Es debil a " + atacante.getTipo() + "! +" + Pokemon.BONO_DEBILIDAD + " de dano.");
         }
         objetivo.recibirDano(dano);
-        interaccion.mostrarMensaje(objetivo.getNombre() + " recibe " + dano + " de dano ("
+        mensajes.add(objetivo.getNombre() + " recibe " + dano + " de dano ("
                 + objetivo.getPsActuales() + "/" + objetivo.getPsMaximos() + " PS).");
 
         if (objetivo.estaDerrotado()) {
-            resolverDerrota(atacante, defensor);
+            resolverDerrota(mensajes);
         }
-        return true;
+        return mensajes;
     }
 
-    /** Se encarga de todo lo que pasa cuando el Pokemon activo del defensor llega a 0 PS. */
-    private void resolverDerrota(Jugador atacante, Jugador defensor) {
-        Pokemon derrotado = defensor.getCampo().quitarActivo();
-        defensor.descartar(derrotado);
-        for(Pokemon previo : derrotado.getEtapasAnteriores()){
-            defensor.descartar(previo);
+    /** Todo lo que pasa cuando el Pokemon activo del rival llega a 0 PS. */
+    private void resolverDerrota(List<String> mensajes) {
+        Pokemon derrotado = rival.getCampo().quitarActivo();
+        rival.descartar(derrotado);
+        for (Pokemon previo : derrotado.getEtapasAnteriores()) {
+            rival.descartar(previo);
         }
 
         int puntos = derrotado.getPuntosPremio();
-        atacante.sumarPuntosPremio(puntos);
-        interaccion.mostrarMensaje("!" + derrotado.getNombre() + " fue derrotado! " + atacante.getNombre()
-                + " gana " + puntos + " punto(s) de premio (" + atacante.getPuntosPremio() + "/"
+        actual.sumarPuntosPremio(puntos);
+        mensajes.add("!" + derrotado.getNombre() + " fue derrotado! " + actual.getNombre()
+                + " gana " + puntos + " punto(s) de premio (" + actual.getPuntosPremio() + "/"
                 + PUNTOS_PARA_GANAR + ").");
 
-        if (atacante.getPuntosPremio() >= PUNTOS_PARA_GANAR) {
-            terminarPartida(atacante, atacante.getNombre() + " reunio " + PUNTOS_PARA_GANAR
+        if (actual.getPuntosPremio() >= PUNTOS_PARA_GANAR) {
+            terminarPartida(actual, actual.getNombre() + " reunio " + PUNTOS_PARA_GANAR
                     + " puntos de premio.");
             return;
         }
-        if (defensor.getCampo().getBanco().isEmpty()) {
-            terminarPartida(atacante, defensor.getNombre() + " se quedo sin Pokemon en juego.");
-            return;
+        if (rival.getCampo().getBanco().isEmpty()) {
+            terminarPartida(actual, rival.getNombre() + " se quedo sin Pokemon en juego.");
         }
+    }
 
-        List<Pokemon> banco = defensor.getCampo().getBanco();
-        int eleccion = interaccion.elegirOpcion(
-                defensor.getNombre() + ", elige el nuevo Pokemon activo:", resumenes(banco));
-        Pokemon nuevo = banco.get(eleccion);
-        defensor.getCampo().promover(nuevo);
-        interaccion.mostrarMensaje(nuevo.getNombre() + " es el nuevo Pokemon activo de " + defensor.getNombre() + ".");
+    /** True si el rival se quedo sin activo y debe elegir uno nuevo del banco. */
+    public boolean requiereNuevoActivo() {
+        return ganador == null && rival.getCampo().getActivo() == null;
+    }
+
+    /** El rival (defensor) elige cual de su banco pasa a ser el nuevo activo. */
+    public String promoverActivo(Pokemon delBanco) {
+        if (!requiereNuevoActivo()) {
+            throw new ReglaInvalidaException("Ahora no hay que elegir un nuevo Pokemon activo.");
+        }
+        if (!rival.getCampo().getBanco().contains(delBanco)) {
+            throw new ReglaInvalidaException(delBanco.getNombre() + " no esta en el banco.");
+        }
+        rival.getCampo().promover(delBanco);
+        return delBanco.getNombre() + " es el nuevo Pokemon activo de " + rival.getNombre() + ".";
     }
 
     // ======================================================
     //  Ayudas
     // ======================================================
 
-    private List<String> resumenes(List<Pokemon> pokemon) {
-        List<String> textos = new ArrayList<>();
-        for (Pokemon p : pokemon) {
-            textos.add(p.getResumen());
+    private void exigir(String error) {
+        if (error != null) {
+            throw new ReglaInvalidaException(error);
         }
-        return textos;
     }
 
-    private String nombresDeCartas(List<Carta> cartas) {
-        List<String> nombres = new ArrayList<>();
-        for (Carta c : cartas) {
-            nombres.add(c.getNombre());
+    private void exigirEnJuego(Pokemon pokemon) {
+        if (!actual.getCampo().getTodos().contains(pokemon)) {
+            throw new ReglaInvalidaException(pokemon.getNombre() + " no esta en juego.");
         }
-        return String.join(", ", nombres);
     }
 }

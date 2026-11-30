@@ -3,7 +3,6 @@ package modelo.cartas;
 import java.util.ArrayList;
 import java.util.List;
 
-import modelo.juego.Interaccion;
 import modelo.juego.Jugador;
 
 public class Misty extends Soporte {
@@ -20,26 +19,32 @@ public class Misty extends Soporte {
     }
 
     @Override
-    public void activar(Jugador jugador, Interaccion interaccion) {
-        List<Pokemon> aguas = pokemonDeAgua(jugador);
-        List<String> opciones = new ArrayList<>();
-        for (Pokemon p : aguas) {
-            opciones.add(p.getResumen());
+    public List<Pregunta> getPreguntas(Jugador jugador) {
+        List<String> destinos = new ArrayList<>();
+        for (Pokemon p : pokemonDeAgua(jugador)) {
+            destinos.add(p.getResumen());
         }
-        int eleccion = interaccion.elegirOpcion("Misty: ¿a que Pokemon de Agua le adjuntas energia?", opciones);
-        Pokemon destino = aguas.get(eleccion);
-
         List<String> cantidades = new ArrayList<>();
         for (int i = 1; i <= MAX_ENERGIAS; i++) {
             cantidades.add(i + " energia(s) " + Tipo.AGUA.getSimbolo());
         }
-        int cantidad = interaccion.elegirOpcion("¿Cuantas energias adjuntas? (hasta 3)", cantidades) + 1;
+        List<Pregunta> preguntas = new ArrayList<>();
+        preguntas.add(new Pregunta("Misty: ¿a que Pokemon de Agua le adjuntas energia?", destinos));
+        preguntas.add(new Pregunta("¿Cuantas energias adjuntas? (hasta 3)", cantidades));
+        return preguntas;
+    }
+
+    @Override
+    public String activar(Jugador jugador, List<Integer> respuestas) {
+        List<Pokemon> aguas = pokemonDeAgua(jugador);
+        Pokemon destino = aguas.get(respuesta(respuestas, 0, aguas.size()));
+        int cantidad = respuesta(respuestas, 1, MAX_ENERGIAS) + 1;
 
         for (int i = 0; i < cantidad; i++) {
             destino.adjuntarEnergia(Tipo.AGUA);
         }
-        interaccion.mostrarMensaje("Misty adjunta " + cantidad + " energia(s) " + Tipo.AGUA.getSimbolo()
-                + " a " + destino.getNombre() + ".");
+        return "Misty adjunta " + cantidad + " energia(s) " + Tipo.AGUA.getSimbolo()
+                + " a " + destino.getNombre() + ".";
     }
 
     private List<Pokemon> pokemonDeAgua(Jugador jugador) {
