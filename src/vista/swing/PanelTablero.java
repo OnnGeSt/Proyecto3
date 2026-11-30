@@ -1,4 +1,4 @@
-package gui;
+package vista.swing;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -19,11 +19,11 @@ import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 import javax.swing.ScrollPaneConstants;
 
-import cartas.Carta;
-import cartas.Entrenador;
-import cartas.Pokemon;
-import cartas.Tipo;
-import juego.Jugador;
+import modelo.cartas.Carta;
+import modelo.cartas.Entrenador;
+import modelo.cartas.Pokemon;
+import modelo.cartas.Tipo;
+import modelo.juego.Jugador;
 
 
 /**

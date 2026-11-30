@@ -1,8 +1,8 @@
-package gui;
+package vista.swing;
 
-import juego.Jugador;
-import juego.MazosPredefinidos;
-import juego.Partida;
+import modelo.juego.Jugador;
+import modelo.juego.MazosPredefinidos;
+import modelo.juego.Partida;
 import java.awt.CardLayout;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;

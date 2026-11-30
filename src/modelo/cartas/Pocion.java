@@ -1,7 +1,7 @@
-package cartas;
+package modelo.cartas;
 
-import juego.Interaccion;
-import juego.Jugador;
+import modelo.juego.Interaccion;
+import modelo.juego.Jugador;
 
 public class Pocion extends Objeto {
 

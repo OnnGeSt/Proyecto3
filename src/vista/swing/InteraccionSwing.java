@@ -1,4 +1,4 @@
-package gui;
+package vista.swing;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
@@ -9,8 +9,8 @@ import java.util.function.Supplier;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
-import juego.Interaccion;
-import juego.Jugador;
+import modelo.juego.Interaccion;
+import modelo.juego.Jugador;
 
 
 // Puente entre la logica del juego (Partida) y la ventana.

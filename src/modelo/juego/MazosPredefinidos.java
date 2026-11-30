@@ -1,10 +1,10 @@
-package juego;
+package modelo.juego;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import cartas.Carta;
-import cartas.CatalogoCartas;
+import modelo.cartas.Carta;
+import modelo.cartas.CatalogoCartas;
 
 /**
  * Mazos listos para jugar. La logica del juego no depende de estos mazos,

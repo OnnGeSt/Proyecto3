@@ -1,10 +1,10 @@
-package juego;
+package modelo.juego;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import cartas.Pokemon;
+import modelo.cartas.Pokemon;
 
 /**
  * Campo de batalla de un jugador: un Pokemon activo y hasta 2 en el banco.

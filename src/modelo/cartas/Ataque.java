@@ -1,4 +1,4 @@
-package cartas;
+package modelo.cartas;
 
 /**
  * Ataque de un Pokemon. Es inmutable: una vez creado no cambia.

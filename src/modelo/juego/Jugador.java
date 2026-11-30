@@ -1,15 +1,15 @@
-package juego;
+package modelo.juego;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-import cartas.Carta;
-import cartas.Entrenador;
-import cartas.Pokemon;
-import cartas.PokemonEvolucion;
-import cartas.Tipo;
+import modelo.cartas.Carta;
+import modelo.cartas.Entrenador;
+import modelo.cartas.Pokemon;
+import modelo.cartas.PokemonEvolucion;
+import modelo.cartas.Tipo;
 
 /**
  * Un jugador: su mazo, su mano, su campo y lo que lleva de turno.

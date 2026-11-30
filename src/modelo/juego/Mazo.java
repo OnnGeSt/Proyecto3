@@ -1,4 +1,4 @@
-package juego;
+package modelo.juego;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -6,9 +6,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import cartas.Carta;
-import cartas.Pokemon;
-import cartas.Tipo;
+import modelo.cartas.Carta;
+import modelo.cartas.Pokemon;
+import modelo.cartas.Tipo;
 
 /**
  * Mazo de un jugador. Al crearlo se valida que cumpla las reglas del enunciado

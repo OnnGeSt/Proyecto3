@@ -1,4 +1,4 @@
-package gui;
+package vista.swing;
 
 import java.awt.Component;
 import java.awt.Dimension;

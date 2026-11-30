@@ -1,4 +1,4 @@
-package cartas;
+package modelo.cartas;
 
 /**
  * Carta de entrenador. Cada carta concreta define su efecto en activar().

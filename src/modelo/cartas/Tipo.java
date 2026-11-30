@@ -1,4 +1,4 @@
-package cartas;
+package modelo.cartas;
 
 /**
  * Tipos de Pokemon y de energia. Se usa el mismo enum para las dos cosas

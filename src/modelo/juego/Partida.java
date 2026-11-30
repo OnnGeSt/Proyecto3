@@ -1,15 +1,15 @@
-package juego;
+package modelo.juego;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-import cartas.Ataque;
-import cartas.Carta;
-import cartas.Entrenador;
-import cartas.Pokemon;
-import cartas.PokemonEvolucion;
-import cartas.Tipo;
+import modelo.cartas.Ataque;
+import modelo.cartas.Carta;
+import modelo.cartas.Entrenador;
+import modelo.cartas.Pokemon;
+import modelo.cartas.PokemonEvolucion;
+import modelo.cartas.Tipo;
 
 /**
  * Controla un duelo completo entre dos jugadores: preparacion, turnos,

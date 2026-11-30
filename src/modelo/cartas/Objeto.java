@@ -1,4 +1,4 @@
-package cartas;
+package modelo.cartas;
 
 /** Entrenador de tipo objeto: se pueden jugar todos los que quieras. */
 public abstract class Objeto extends Entrenador {

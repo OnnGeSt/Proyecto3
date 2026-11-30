@@ -1,10 +1,10 @@
-package cartas;
+package modelo.cartas;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import juego.Interaccion;
-import juego.Jugador;
+import modelo.juego.Interaccion;
+import modelo.juego.Jugador;
 
 public class Misty extends Soporte {
 

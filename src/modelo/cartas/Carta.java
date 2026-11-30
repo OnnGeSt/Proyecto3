@@ -1,4 +1,4 @@
-package cartas;
+package modelo.cartas;
 
 /**
  * Clase base de todas las cartas del juego. Es abstracta porque no existe

@@ -1,4 +1,4 @@
-package gui;
+package vista.swing;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -8,10 +8,10 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import cartas.Pokemon;
-import juego.Campo;
-import juego.Jugador;
-import juego.Partida;
+import modelo.cartas.Pokemon;
+import modelo.juego.Campo;
+import modelo.juego.Jugador;
+import modelo.juego.Partida;
 
 /**
  * Campo de un jugador: encabezado con su nombre y puntos, el Pokemon activo

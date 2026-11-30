@@ -1,4 +1,4 @@
-package juego;
+package modelo.juego;
 
 import java.util.List;
 

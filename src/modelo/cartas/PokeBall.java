@@ -1,12 +1,12 @@
-package cartas;
+package modelo.cartas;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import juego.Interaccion;
-import juego.Jugador;
+import modelo.juego.Interaccion;
+import modelo.juego.Jugador;
 
 public class PokeBall extends Objeto {
 

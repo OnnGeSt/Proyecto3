@@ -1,4 +1,4 @@
-package gui;
+package vista.swing;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -13,7 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
-import juego.MazosPredefinidos;
+import modelo.juego.MazosPredefinidos;
 
 /**
  * Pantalla inicial: cada entrenador escribe su nombre y elige su mazo.
@@ -56,7 +56,7 @@ public class PanelInicio extends JPanel {
         titulo.setFont(new Font("SansSerif", Font.BOLD, 34));
 
         JLabel subtitulo = new JLabel(
-                "Gana el primero que consiga " + juego.Partida.PUNTOS_PARA_GANAR + " puntos de premio.",
+                "Gana el primero que consiga " + modelo.juego.Partida.PUNTOS_PARA_GANAR + " puntos de premio.",
                 SwingConstants.CENTER);
         subtitulo.setFont(new Font("SansSerif", Font.PLAIN, 16));
 

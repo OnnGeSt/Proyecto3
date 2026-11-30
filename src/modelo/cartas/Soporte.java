@@ -1,4 +1,4 @@
-package cartas;
+package modelo.cartas;
 
 /** Entrenador de tipo soporte: maximo uno por turno. */
 public abstract class Soporte extends Entrenador {

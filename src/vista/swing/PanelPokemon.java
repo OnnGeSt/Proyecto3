@@ -1,4 +1,4 @@
-package gui;
+package vista.swing;
 
 import java.awt.Color;
 import java.awt.Component;
@@ -16,9 +16,9 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
 
-import cartas.Ataque;
-import cartas.Pokemon;
-import cartas.Tipo;
+import modelo.cartas.Ataque;
+import modelo.cartas.Pokemon;
+import modelo.cartas.Tipo;
 
 /**
  * Dibuja un Pokemon en el campo como una "tarjeta": nombre, vida,
