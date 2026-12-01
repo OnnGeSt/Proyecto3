@@ -5,6 +5,7 @@ Juego de cartas por turnos para dos jugadores, hecho en Java con arquitectura MV
 ## Integrantes
 
 - Karen Elizabeth Berg Garcia 2459506
+- Jerson Stiven Gonzalez Ordoñez 2380397
 
 ## Estructura
 
