@@ -6,7 +6,6 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -16,9 +15,9 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
 
-import modelo.cartas.Ataque;
-import modelo.cartas.Pokemon;
-import modelo.cartas.Tipo;
+import vista.DatosVista.AtaqueInfo;
+import vista.DatosVista.EnergiaInfo;
+import vista.DatosVista.PokemonInfo;
 
 /**
  * Dibuja un Pokemon en el campo como una "tarjeta": nombre, vida,
@@ -29,28 +28,28 @@ public class PanelPokemon extends JPanel {
     public static final int ANCHO = 215;
     public static final int ALTO = 205;
 
-    public PanelPokemon(Pokemon pokemon, String etiqueta) {
+    public PanelPokemon(PokemonInfo pokemon, String etiqueta) {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setPreferredSize(new Dimension(ANCHO, ALTO));
         setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(colorDeTipo(pokemon.getTipo()), 3),
+                BorderFactory.createLineBorder(colorDeTipo(pokemon.tipo()), 3),
                 BorderFactory.createEmptyBorder(4, 8, 4, 8)));
-        setToolTipText(pokemon.getDescripcion());
+        setToolTipText(pokemon.descripcion());
 
         add(linea(etiqueta, 10, Font.BOLD, Color.GRAY));
-        add(linea(pokemon.getNombre(), 17, Font.BOLD, null));
-        add(linea(pokemon.getEtapa().getNombre() + " - " + pokemon.getTipo().getNombre()
-                + " - Premio " + pokemon.getPuntosPremio(), 11, Font.PLAIN, null));
+        add(linea(pokemon.nombre(), 17, Font.BOLD, null));
+        add(linea(pokemon.etapa() + " - " + pokemon.tipo()
+                + " - Premio " + pokemon.premio(), 11, Font.PLAIN, null));
         add(Box.createVerticalStrut(5));
         add(crearBarraVida(pokemon));
         add(Box.createVerticalStrut(5));
         add(crearEnergias(pokemon));
         add(Box.createVerticalStrut(5));
-        for (Ataque ataque : pokemon.getAtaques()) {
-            add(crearAtaque(pokemon, ataque));
+        for (AtaqueInfo ataque : pokemon.ataques()) {
+            add(crearAtaque(ataque));
         }
         add(Box.createVerticalGlue());
-        add(linea("Retirada: " + pokemon.getCostoRetirada(), 11, Font.PLAIN, Color.DARK_GRAY));
+        add(linea("Retirada: " + pokemon.costoRetirada(), 11, Font.PLAIN, Color.DARK_GRAY));
     }
 
     /** Tarjeta vacia para los espacios libres del campo. */
@@ -70,13 +69,21 @@ public class PanelPokemon extends JPanel {
 
     // ---------- Colores por tipo (los usa tambien el tablero) ----------
 
-    public static Color colorDeTipo(Tipo tipo) {
+    // Orden en que se muestran las energias adjuntas.
+    private static final List<String> ORDEN_TIPOS =
+            List.of("Electrico", "Fuego", "Agua", "Psiquico", "Incoloro");
+
+    /** Color segun el nombre del tipo ("Fuego", "Agua"...); gris si no tiene tipo. */
+    public static Color colorDeTipo(String tipo) {
+        if (tipo == null) {
+            return new Color(156, 163, 175);
+        }
         switch (tipo) {
-            case ELECTRICO: return new Color(234, 179, 8);
-            case FUEGO:     return new Color(239, 68, 68);
-            case AGUA:      return new Color(59, 130, 246);
-            case PSIQUICO:  return new Color(168, 85, 247);
-            default:        return new Color(156, 163, 175);
+            case "Electrico": return new Color(234, 179, 8);
+            case "Fuego":     return new Color(239, 68, 68);
+            case "Agua":      return new Color(59, 130, 246);
+            case "Psiquico":  return new Color(168, 85, 247);
+            default:          return new Color(156, 163, 175);
         }
     }
 
@@ -92,13 +99,13 @@ public class PanelPokemon extends JPanel {
         return etiqueta;
     }
 
-    private JProgressBar crearBarraVida(Pokemon pokemon) {
-        JProgressBar barra = new JProgressBar(0, pokemon.getPsMaximos());
-        barra.setValue(pokemon.getPsActuales());
+    private JProgressBar crearBarraVida(PokemonInfo pokemon) {
+        JProgressBar barra = new JProgressBar(0, pokemon.psMaximos());
+        barra.setValue(pokemon.ps());
         barra.setStringPainted(true);
-        barra.setString(pokemon.getPsActuales() + "/" + pokemon.getPsMaximos() + " PS");
+        barra.setString(pokemon.ps() + "/" + pokemon.psMaximos() + " PS");
 
-        double proporcion = (double) pokemon.getPsActuales() / pokemon.getPsMaximos();
+        double proporcion = (double) pokemon.ps() / pokemon.psMaximos();
         if (proporcion > 0.5) {
             barra.setForeground(new Color(34, 197, 94));
         } else if (proporcion > 0.25) {
@@ -111,13 +118,13 @@ public class PanelPokemon extends JPanel {
         return barra;
     }
 
-    private JPanel crearEnergias(Pokemon pokemon) {
+    private JPanel crearEnergias(PokemonInfo pokemon) {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
         panel.setOpaque(false);
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
 
-        List<Tipo> energias = new ArrayList<>(pokemon.getEnergias());
+        List<EnergiaInfo> energias = new ArrayList<>(pokemon.energias());
         if (energias.isEmpty()) {
             JLabel sin = new JLabel("Sin energia");
             sin.setFont(new Font("SansSerif", Font.ITALIC, 11));
@@ -125,11 +132,11 @@ public class PanelPokemon extends JPanel {
             panel.add(sin);
             return panel;
         }
-        Collections.sort(energias);
-        for (Tipo tipo : energias) {
-            JLabel ficha = new JLabel(tipo.getSimbolo(), SwingConstants.CENTER);
+        energias.sort((a, b) -> Integer.compare(ORDEN_TIPOS.indexOf(a.tipo()), ORDEN_TIPOS.indexOf(b.tipo())));
+        for (EnergiaInfo energia : energias) {
+            JLabel ficha = new JLabel(energia.simbolo(), SwingConstants.CENTER);
             ficha.setOpaque(true);
-            ficha.setBackground(colorDeTipo(tipo));
+            ficha.setBackground(colorDeTipo(energia.tipo()));
             ficha.setForeground(Color.WHITE);
             ficha.setFont(new Font("SansSerif", Font.BOLD, 11));
             ficha.setPreferredSize(new Dimension(20, 20));
@@ -138,10 +145,10 @@ public class PanelPokemon extends JPanel {
         return panel;
     }
 
-    private JLabel crearAtaque(Pokemon pokemon, Ataque ataque) {
-        String texto = ataque.getNombre() + "  " + ataque.getCantidadCosto()
-                + ataque.getTipoCosto().getSimbolo() + "  >  " + ataque.getDanoBase();
-        boolean usable = pokemon.puedeUsar(ataque);
+    private JLabel crearAtaque(AtaqueInfo ataque) {
+        String texto = ataque.nombre() + "  " + ataque.cantidadCosto()
+                + ataque.simboloCosto() + "  >  " + ataque.dano();
+        boolean usable = ataque.usable();
         return linea(texto, 12, usable ? Font.BOLD : Font.PLAIN,
                 usable ? new Color(21, 128, 61) : Color.GRAY);
     }

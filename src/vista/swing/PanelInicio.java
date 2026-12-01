@@ -8,12 +8,14 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
-import modelo.juego.MazosPredefinidos;
+import java.util.ArrayList;
+import java.util.List;
+
+import vista.DatosVista.Configuracion;
 
 /**
  * Pantalla inicial: cada entrenador escribe su nombre y elige su mazo.
@@ -28,6 +30,7 @@ public class PanelInicio extends JPanel {
     private final JComboBox<String> comboMazo2 = new JComboBox<>();
     private final JLabel descripcionMazo1 = new JLabel(" ");
     private final JLabel descripcionMazo2 = new JLabel(" ");
+    private List<String> descripciones = new ArrayList<>();
 
     public PanelInicio(VentanaPrincipal ventana) {
         this.ventana = ventana;
@@ -39,12 +42,25 @@ public class PanelInicio extends JPanel {
         add(crearFormulario(), BorderLayout.CENTER);
         add(crearBotonJugar(), BorderLayout.SOUTH);
 
-        configurarMazo(comboMazo1, descripcionMazo1);
-        configurarMazo(comboMazo2, descripcionMazo2);
-        // para que no empiecen los dos con el mismo mazo
-        if (MazosPredefinidos.cantidad() > 1) {
-            comboMazo2.setSelectedIndex(1);
+        comboMazo1.addActionListener(e -> mostrarDescripcion(comboMazo1, descripcionMazo1));
+        comboMazo2.addActionListener(e -> mostrarDescripcion(comboMazo2, descripcionMazo2));
+    }
+
+    /** Llena los combos con los mazos que entrega el controlador (solo la primera vez). */
+    public void cargarMazos(List<String> nombres, List<String> descripciones) {
+        this.descripciones = new ArrayList<>(descripciones);
+        if (comboMazo1.getItemCount() == 0) {
+            for (String nombre : nombres) {
+                comboMazo1.addItem(nombre);
+                comboMazo2.addItem(nombre);
+            }
+            // para que no empiecen los dos con el mismo mazo
+            if (nombres.size() > 1) {
+                comboMazo2.setSelectedIndex(1);
+            }
         }
+        mostrarDescripcion(comboMazo1, descripcionMazo1);
+        mostrarDescripcion(comboMazo2, descripcionMazo2);
     }
 
     // ---------- Construccion de la pantalla ----------
@@ -56,7 +72,7 @@ public class PanelInicio extends JPanel {
         titulo.setFont(new Font("SansSerif", Font.BOLD, 34));
 
         JLabel subtitulo = new JLabel(
-                "Gana el primero que consiga " + modelo.juego.Partida.PUNTOS_PARA_GANAR + " puntos de premio.",
+                "Gana el primero que consiga los puntos de premio necesarios.",
                 SwingConstants.CENTER);
         subtitulo.setFont(new Font("SansSerif", Font.PLAIN, 16));
 
@@ -109,32 +125,19 @@ public class PanelInicio extends JPanel {
 
     // ---------- Comportamiento ----------
 
-    /** Llena el combo con los mazos y muestra la descripcion del mazo elegido. */
-    private void configurarMazo(JComboBox<String> combo, JLabel descripcion) {
-        for (int i = 0; i < MazosPredefinidos.cantidad(); i++) {
-            combo.addItem(MazosPredefinidos.getNombre(i));
-        }
-        combo.addActionListener(e -> mostrarDescripcion(combo, descripcion));
-        mostrarDescripcion(combo, descripcion);
-    }
-
+    /** Muestra la descripcion del mazo elegido. */
     private void mostrarDescripcion(JComboBox<String> combo, JLabel descripcion) {
         int indice = combo.getSelectedIndex();
-        if (indice >= 0) {
+        if (indice >= 0 && indice < descripciones.size()) {
             // <html> permite que el texto largo se divida en varias lineas
-            descripcion.setText("<html>" + MazosPredefinidos.getDescripcion(indice) + "</html>");
+            descripcion.setText("<html>" + descripciones.get(indice) + "</html>");
         }
     }
 
     private void comenzar() {
-        String nombre1 = campoNombre1.getText().trim();
-        String nombre2 = campoNombre2.getText().trim();
-        if(nombre1.isEmpty() || nombre2.isEmpty()){
-            JOptionPane.showMessageDialog(this, "Cada entrenador debe tener un nombre", 
-                "Datos no validos", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        ventana.iniciarPartida(nombre1, nombre2,
-                comboMazo1.getSelectedIndex(), comboMazo2.getSelectedIndex());
+        // El controlador valida los datos y avisa si hay algun error.
+        ventana.enviarConfiguracion(new Configuracion(
+                campoNombre1.getText().trim(), campoNombre2.getText().trim(),
+                comboMazo1.getSelectedIndex(), comboMazo2.getSelectedIndex()));
     }
 }

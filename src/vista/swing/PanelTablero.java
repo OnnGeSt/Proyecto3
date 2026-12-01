@@ -19,11 +19,10 @@ import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 import javax.swing.ScrollPaneConstants;
 
-import modelo.cartas.Carta;
-import modelo.cartas.Entrenador;
-import modelo.cartas.Pokemon;
-import modelo.cartas.Tipo;
-import modelo.juego.Jugador;
+import vista.DatosVista.CartaInfo;
+import vista.DatosVista.EnergiaInfo;
+import vista.DatosVista.JugadorInfo;
+import vista.DatosVista.TableroInfo;
 
 
 /**
@@ -111,25 +110,27 @@ public class PanelTablero extends JPanel {
     // ---------- Lo que la partida le pide a la pantalla ----------
 
     // Redibuja todo con el estado actual del duelo.
-    public void actualizarVista(int turno, Jugador actual, Jugador rival) {
-        if(turno == 0){
-            estado.setText("PREPARACION - " + actual.getNombre() + " arma su campo");
-            campoRival.ocultar("Rival - " + rival.getNombre() + " (si campo no se muestra durante la preparacion)");
-        }else{
-            Tipo zona = actual.getEnergiaZona();
+    public void actualizarVista(TableroInfo tablero) {
+        JugadorInfo actual = tablero.actual();
+        JugadorInfo rival = tablero.rival();
+        if (tablero.turno() == 0) {
+            estado.setText("PREPARACION - " + actual.nombre() + " arma su campo");
+            campoRival.ocultar("Rival - " + rival.nombre() + " (su campo no se muestra durante la preparacion)");
+        } else {
+            EnergiaInfo zona = actual.energiaZona();
             String textoZona = (zona == null)
                     ? "Energia de zona: ya usada"
-                    : "Energia de zona: " + zona.getSimbolo() + " (disponible)";
-            estado.setText("TURNO " + turno + " - Juega " + actual.getNombre() + "     " + textoZona);
+                    : "Energia de zona: " + zona.simbolo() + " (disponible)";
+            estado.setText("TURNO " + tablero.turno() + " - Juega " + actual.nombre() + "     " + textoZona);
             campoRival.actualizar("RIVAL", rival);
         }
         campoPropio.actualizar("TU CAMPO", actual);
 
-        tituloMano.setText("Mano de " + actual.getNombre() + " (" + actual.getMano().size() + " cartas)");
+        tituloMano.setText("Mano de " + actual.nombre() + " (" + actual.mano().size() + " cartas)");
         cartaSeleccionada.setText(" ");
         panelMano.removeAll();
         ButtonGroup grupo = new ButtonGroup();
-        for (Carta carta : actual.getMano()) {
+        for (CartaInfo carta : actual.mano()) {
             JToggleButton boton = crearCartaMano(carta);
             grupo.add(boton);
             panelMano.add(boton);
@@ -185,32 +186,23 @@ public class PanelTablero extends JPanel {
                                                 BorderFactory.createEmptyBorder(2, 6, 2, 6));
     }
 
-    private JToggleButton crearCartaMano(Carta carta) {
-        String subtitulo;
-        Color borde;
-        if (carta instanceof Pokemon) {
-            Pokemon p = (Pokemon) carta;
-            subtitulo = p.getEtapa().getNombre() + " - " + p.getPsMaximos() + " PS";
-            borde = PanelPokemon.colorDeTipo(p.getTipo());
-        } else if (carta instanceof Entrenador) {
-            subtitulo = ((Entrenador) carta).esSoporte() ? "Soporte" : "Objeto";
-            borde = new Color(100, 116, 139);
-        } else {
-            subtitulo = "";
-            borde = Color.GRAY;
-        }
-        JToggleButton boton = new JToggleButton("<html><b>" + carta.getNombre() + "</b><br>"
-                + subtitulo + "</html>");
+    private JToggleButton crearCartaMano(CartaInfo carta) {
+        // Los Pokemon traen su tipo; las cartas de entrenador no.
+        Color borde = carta.tipo() != null
+                ? PanelPokemon.colorDeTipo(carta.tipo())
+                : new Color(100, 116, 139);
+        JToggleButton boton = new JToggleButton("<html><b>" + carta.nombre() + "</b><br>"
+                + carta.subtitulo() + "</html>");
         boton.setPreferredSize(new Dimension(175, 58));
         boton.setHorizontalAlignment(JToggleButton.LEFT);
         boton.setFocusPainted(false);
-        boton.setToolTipText(carta.getDescripcion());
+        boton.setToolTipText(carta.descripcion());
         boton.setBorder(bordeCarta(borde, 3));
         boton.addItemListener(e -> {
             boolean elegida = boton.isSelected();
             boton.setBorder(bordeCarta(borde, elegida ? 6 : 3));
             cartaSeleccionada.setText(elegida
-                    ? "Carta seleccionada: " + carta.getNombre() + " - " + carta.getDescripcion()
+                    ? "Carta seleccionada: " + carta.nombre() + " - " + carta.descripcion()
                     : " ");
         });
         boton.setAlignmentY(Component.TOP_ALIGNMENT);
