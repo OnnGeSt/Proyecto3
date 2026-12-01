@@ -21,8 +21,8 @@ public final class DatosVista {
     }
 
     public record PokemonInfo(String nombre, String etapa, String tipo, int premio,
-                              int ps, int psMaximos, int costoRetirada, String descripcion,
-                              List<EnergiaInfo> energias, List<AtaqueInfo> ataques) {
+                            int ps, int psMaximos, int costoRetirada, String descripcion,
+                            List<EnergiaInfo> energias, List<AtaqueInfo> ataques) {
     
     }
 
@@ -31,8 +31,8 @@ public final class DatosVista {
     }
 
     public record JugadorInfo(String nombre, int puntosPremio, int puntosParaGanar, int cartasMazo,
-                              PokemonInfo activo, List<PokemonInfo> banco, int maxBanco,
-                              List<CartaInfo> mano, EnergiaInfo energiaZona) {
+                            PokemonInfo activo, List<PokemonInfo> banco, int maxBanco,
+                            List<CartaInfo> mano, EnergiaInfo energiaZona) {
     
     }
 

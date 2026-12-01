@@ -30,11 +30,11 @@ public class PanelFin extends JPanel {
 
         JButton otraPartida = new JButton("Jugar otra partida");
         otraPartida.setFont(new Font("SansSerif", Font.BOLD, 18));
-        otraPartida.addActionListener(e -> ventana.mostrarInicio());
+        otraPartida.addActionListener(e -> ventana.responderOtraPartida(true));
 
         JButton salir = new JButton("Salir");
         salir.setFont(new Font("SansSerif", Font.BOLD, 18));
-        salir.addActionListener(e -> System.exit(0));
+        salir.addActionListener(e -> ventana.responderOtraPartida(false));
 
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
         botones.add(otraPartida);

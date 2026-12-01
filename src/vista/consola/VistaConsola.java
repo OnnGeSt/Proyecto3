@@ -13,7 +13,7 @@ import vista.DatosVista.PokemonInfo;
 import vista.DatosVista.TableroInfo;
 import vista.VistaJuego;
 
-//consola 
+// Vista por consola 
 public class VistaConsola implements VistaJuego {
 
     private static final String LINEA = "============================================================";
@@ -27,8 +27,7 @@ public class VistaConsola implements VistaJuego {
         this.salida = salida;
     }
 
-    //  -------------------- Configuracion inicial ---------------------
-    
+    // ------------------- Configuracion inicial ---------------------
 
     @Override
     public Configuracion pedirConfiguracion(List<String> nombresMazos, List<String> descripcionesMazos) {
@@ -55,9 +54,7 @@ public class VistaConsola implements VistaJuego {
         return texto.isEmpty() ? nombrePorDefecto : texto;
     }
 
-    
-    //  --------------- Interaccion durante la partida ----------------
-    
+    // ----------------- Interaccion durante la partida ---------------------
 
     @Override
     public int elegirOpcion(String titulo, List<String> opciones) {
@@ -123,21 +120,28 @@ public class VistaConsola implements VistaJuego {
         salida.println("Hasta la proxima!");
     }
 
-    //  ---------------- Dibujo del tablero ---------------------
-    
+    //  ------------------ Dibujo del tablero ---------------------
 
     @Override
     public void mostrarTablero(TableroInfo tablero) {
         JugadorInfo actual = tablero.actual();
         JugadorInfo rival = tablero.rival();
+        boolean preparacion = tablero.turno() == 0;
 
         salida.println();
         salida.println(LINEA);
-        salida.println("TURNO " + tablero.turno() + " - " + actual.nombre());
+        salida.println(preparacion
+                ? "PREPARACION - " + actual.nombre() + " arma su campo"
+                : "TURNO " + tablero.turno() + " - " + actual.nombre());
         salida.println(LINEA);
 
-        imprimirCampo("RIVAL (" + rival.nombre() + ")", rival);
-        salida.println("Puntos de premio rival: " + rival.puntosPremio() + "/" + rival.puntosParaGanar());
+        if (preparacion) {
+            // El rival no debe ver lo que se coloca en secreto
+            salida.println("RIVAL (" + rival.nombre() + "): su campo no se muestra durante la preparacion");
+        } else {
+            imprimirCampo("RIVAL (" + rival.nombre() + ")", rival);
+            salida.println("Puntos de premio rival: " + rival.puntosPremio() + "/" + rival.puntosParaGanar());
+        }
         salida.println();
 
         imprimirCampo("TU CAMPO (" + actual.nombre() + ")", actual);
@@ -145,7 +149,9 @@ public class VistaConsola implements VistaJuego {
         salida.println();
 
         EnergiaInfo zona = actual.energiaZona();
-        if (zona == null) {
+        if (preparacion) {
+            salida.println("Zona de energia: aun no hay (la recibes desde tu primer turno)");
+        } else if (zona == null) {
             salida.println("Zona de energia: vacia (ya usaste la de este turno)");
         } else {
             salida.println("Zona de energia: " + zona.simbolo() + " (disponible)");
@@ -193,11 +199,9 @@ public class VistaConsola implements VistaJuego {
         return texto.toString();
     }
 
+    //  -------------- Lectura segura ---------------------
 
-    //  -------------------- Lectura segura -----------------------
-
-
-    //Si se cierra la entrada (Ctrl+D / Ctrl+Z) termina el programa en vez de ciclar. 
+    /** Si se cierra la entrada (Ctrl+D / Ctrl+Z) termina el programa en vez de ciclar. */
     private String leerLinea() {
         try {
             return entrada.nextLine();
@@ -209,4 +213,3 @@ public class VistaConsola implements VistaJuego {
         }
     }
 }
-

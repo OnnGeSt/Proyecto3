@@ -8,10 +8,8 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import modelo.cartas.Pokemon;
-import modelo.juego.Campo;
-import modelo.juego.Jugador;
-import modelo.juego.Partida;
+import vista.DatosVista.JugadorInfo;
+import vista.DatosVista.PokemonInfo;
 
 /**
  * Campo de un jugador: encabezado con su nombre y puntos, el Pokemon activo
@@ -32,22 +30,20 @@ public class PanelCampo extends JPanel {
     }
 
     /** Redibuja el campo con el estado actual del jugador. */
-    public void actualizar(String titulo, Jugador jugador) {
-        encabezado.setText(titulo + " - " + jugador.getNombre()
-                + "   |   Puntos de premio: " + jugador.getPuntosPremio()
-                + "/" + Partida.PUNTOS_PARA_GANAR
-                + "   |   Cartas en el mazo: " + jugador.getMazo().cantidad());
+    public void actualizar(String titulo, JugadorInfo jugador) {
+        encabezado.setText(titulo + " - " + jugador.nombre()
+                + "   |   Puntos de premio: " + jugador.puntosPremio()
+                + "/" + jugador.puntosParaGanar()
+                + "   |   Cartas en el mazo: " + jugador.cartasMazo());
 
         fila.removeAll();
-        Campo campo = jugador.getCampo();
-
-        Pokemon activo = campo.getActivo();
+        PokemonInfo activo = jugador.activo();
         fila.add(activo == null
                 ? PanelPokemon.crearHueco("Sin Pokemon activo")
                 : new PanelPokemon(activo, "ACTIVO"));
 
-        List<Pokemon> banco = campo.getBanco();
-        for (int i = 0; i < Campo.MAX_BANCO; i++) {
+        List<PokemonInfo> banco = jugador.banco();
+        for (int i = 0; i < jugador.maxBanco(); i++) {
             fila.add(i < banco.size()
                     ? new PanelPokemon(banco.get(i), "BANCO " + (i + 1))
                     : PanelPokemon.crearHueco("Banco vacio"));
